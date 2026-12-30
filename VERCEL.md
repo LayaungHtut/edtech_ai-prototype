@@ -1,12 +1,12 @@
 # Branch on Vercel
 
-Deploy this repository as a single project. It serves the compiled SvelteKit page and assets from frontend/build and runs api/branch.py for /api requests. The server uses FastAPI, SQLAlchemy and Neon. The browser uses same-origin requests. Vite, local FastAPI servers and the Drizzle starter scripts are unnecessary on the host.
+Deploy the repository as one Vercel Services project. The frontend service serves the prerendered SvelteKit site from frontend/build. The backend service loads main:app from backend/main.py. The first public rewrite passes /api/* to FastAPI with the prefix preserved. The second sends every other request to the frontend. There is no third service. Browser requests use relative URLs, so there are no internal service calls or runtime bindings. Leave API_TARGET unset on Vercel. It is only for the local Vite proxy. The server uses FastAPI, SQLAlchemy and Neon. The browser uses same-origin requests. Vite, local FastAPI servers and the Drizzle starter scripts are unnecessary on the host.
 
 ## Prepare the project
 
 1. Use the existing Neon branch at Alembic revision 002 or a separate empty pilot branch. For an empty branch, configure backend/.env and run python -m alembic upgrade head from backend first. Do not seed hosted accounts. No new migration is needed for an existing 002 branch.
-2. From a private Git repository containing this project, choose Add New Project in Vercel. Import the repository. Set Root Directory to the folder containing vercel.json, Framework Preset to Other and Node.js to 24.x. Keep the install, build and output settings from vercel.json. Keep backend and frontend together.
-3. Alternatively, from the project root in CMD, run npx vercel link, configure the variables below in the linked project, then run npx vercel --prod. Use the root folder for the project. Do not upload your .env files. The source ZIP can also be extracted to a clean directory before linking.
+2. From a private Git repository containing this project, choose Add New Project in Vercel. Import the repository. Set Root Directory to the folder containing vercel.json, Application Preset to Services and Node.js to 24.x. Keep the service-specific install, build and output settings from vercel.json. Do not override them at the project root. Keep backend and frontend together.
+3. Alternatively, from the project root in CMD, run npx vercel@latest link, configure the variables below in the linked project, then run npx vercel@latest --prod. Use the root folder for the project. Do not upload your .env files. The source ZIP can also be extracted to a clean directory before linking.
 4. Set the following server variables in Vercel Project Settings → Environment Variables for Production. Redeploy after changes. Keep separate credentials and database branches for any preview deployments.
 
 | Name | Value |
@@ -16,6 +16,10 @@ Deploy this repository as a single project. It serves the compiled SvelteKit pag
 | PILOT_CODE | A different private teacher registration code, at least 12 characters. Generate with python -c "import secrets; print(secrets.token_urlsafe(18))". Keep it off student links. |
 
 The hosted function forces production cookies and disables demo mode. No PUBLIC_ environment variables are needed. Only add model keys and model IDs for features you want testers to use. Existing AI and Cloudinary settings are listed in backend/.env.example. Do not upload that file as a batch of settings without checking the values. Vercel PDF imports accept up to 4 MiB, one to five pages per request. A smaller page range helps avoid timeouts. The algebra pilot works without AI services.
+
+## Local checks
+
+Run python scripts/check_vercel.py from the repository root to verify rewrite ordering and the backend entry point against a disposable SQLite database. For a full routing check, install the dependencies in each service, set the pilot environment variables in your shell for a dedicated development Neon branch, and run npx vercel@latest dev --local from the root. Use the URL printed by the CLI. The regular npm run dev command still starts both apps with the Vite proxy.
 
 ## Test the production URL
 

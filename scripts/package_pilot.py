@@ -16,7 +16,8 @@ patterns = [
     ".vercelignore",
     "vercel.json",
     "requirements.txt",
-    "api/*.py",
+    "backend/main.py",
+    "backend/.python-version",
     "backend/app/*.py",
     "backend/migrations/**/*.py",
     "backend/alembic.ini",
@@ -51,7 +52,7 @@ with ZipFile(archive, "w", ZIP_DEFLATED) as out:
 with ZipFile(archive) as check:
     assert not check.testzip()
     assert {
-        "api/branch.py",
+        "backend/main.py",
         "frontend/src/routes/+page.ts",
         "backend/app/main.py",
         "vercel.json",
