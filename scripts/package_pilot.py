@@ -7,6 +7,8 @@ root = Path(__file__).resolve().parents[1]
 files = set()
 patterns = [
     "README.md",
+    "package.json",
+    "scripts/dev.mjs",
     "VERCEL.md",
     "AGENTS.md",
     ".python-version",

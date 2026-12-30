@@ -8,11 +8,11 @@ Follow [VERCEL.md](VERCEL.md) from the repository root. Create an algebra lab in
 
 Use Python 3.12+ and Node 26. Install dependencies with `python -m pip install -r backend/requirements.txt` and `npm ci --prefix frontend`. Copy backend/.env.example to backend/.env and set DATABASE_URL to the full connection string for a dedicated Neon development branch including sslmode=require. An existing shell DATABASE_URL takes precedence. Keep the URL on the backend.
 
-Run .\start-local.ps1 from the repository root. It applies Alembic migrations to the configured database and starts FastAPI and Vite. Open http://localhost:5173 and register a teacher. Hosted databases start without sample accounts.
+Run npm run dev from the repository root. It applies Alembic migrations to the configured database and starts FastAPI and Vite. Open http://localhost:5173 and register a teacher. Hosted databases start without sample accounts.
 
 ## Offline demo
 
-Run .\start-local.ps1 -Demo to use backend/branch.db and seed local accounts. This isolated SQLite database does not sync to Neon. For manual demo commands set BRANCH_SQLITE_DEMO=1, APP_ENV=local and DATABASE_URL=sqlite:///branch.db in a disposable shell before migrating and seeding.
+Run npm run dev:demo from the repository root to use backend/branch.db and seed local accounts. This isolated SQLite database does not sync to Neon. For manual demo commands set BRANCH_SQLITE_DEMO=1, APP_ENV=local and DATABASE_URL=sqlite:///branch.db in a disposable shell before migrating and seeding.
 
 ## Demonstration
 Local-only accounts student@branch.test and teacher@branch.test share password `branch-demo`. The seed is idempotent. For a fresh journey set DATABASE_URL to a different local SQLite filename and migrate and seed it. Sample data includes two completed evaluations.
