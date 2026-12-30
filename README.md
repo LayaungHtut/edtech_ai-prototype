@@ -28,7 +28,7 @@ Use a shared family ID for variants. Every exposed family is excluded from futur
 ## Hosted services
 Copy backend/.env.example to backend/.env and keep credentials there. For Neon use the PostgreSQL connection URL with TLS and permissions for vector. Run migrations against a dedicated development branch before serving it. Demo seeding is disabled outside local SQLite. For local PostgreSQL without Neon, docker compose up --build starts an empty class database, API and Vite server. Use synthetic data only.
 
-Choose explicit provider models after checking current pricing. AI_PROVIDERS gives fallback order. TUTOR_PROVIDERS, DERIVE_PROVIDERS and GENERATE_PROVIDERS override it. GROQ_TUTOR_MODEL and analogous variables override model defaults. Only the submitted text and topic go to tutoring. Teachers can submit pasted notes for draft generation. Never paste personal data. Cloudinary uploads are public classroom illustrations only. Disable credentials to turn these features off.
+Set OPENROUTER_API_KEY on the backend. All AI tasks default to openrouter/free. Optional task overrides are listed in backend/.env.example. Only the submitted text and topic go to tutoring. Teachers can submit pasted notes for draft generation. Never paste personal data. Cloudinary uploads are public classroom illustrations only. Disable credentials to turn these features off.
 
 Deployment checklist for a private staging environment
 - Set APP_ENV=staging and a random JWT_SECRET of at least 32 bytes. Use HTTPS and one origin. Proxy /api to FastAPI. Build the prerendered site with npm run build from frontend. Serve frontend/build with the same-origin FastAPI routes. The Vite dev proxy only serves development.
@@ -40,7 +40,7 @@ Install the updated backend requirements and restart FastAPI. Use Class studio >
 
 Select a matching class topic for question generation. Review the answer, distractors, hints, audience and question family before approving publication. Drafts live in this browser view only. Changing the selected class topic or leaving Class studio clears the import. Importing a draft replaces corresponding unsaved editor fields. Paste corrected text directly if OCR is unavailable.
 
-The original file is read in memory on the backend. OCR sends selected JPEG page images to UnoRouter. The analysis and question stages send the edited transcript to the respective configured text providers, including any configured fallbacks. Review provider policies and avoid personal or sensitive content. No PDF goes to Cloudinary. See docs/AI_PROVIDER_DESIGN.md for configuration.
+The original file is read in memory on the backend. OCR sends selected JPEG page images to OpenRouter. Analysis and question generation send the edited transcript to OpenRouter. Review provider policies and avoid personal or sensitive content. No PDF goes to Cloudinary. See docs/AI_PROVIDER_DESIGN.md for configuration.
 
 ## Tests
 Run python -m pytest -q from backend. In frontend run npm run check, npm run build, npx playwright install chromium and npx playwright test. Browser tests start both apps on ports 8112 and 5188 with a disposable database.

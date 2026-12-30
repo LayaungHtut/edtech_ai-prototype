@@ -15,7 +15,7 @@ Deploy the repository as one Vercel Services project. The frontend service serve
 | JWT_SECRET | A long random secret. Use the existing backend value or generate a new one with python -c "import secrets; print(secrets.token_hex(32))". |
 | PILOT_CODE | A different private teacher registration code, at least 12 characters. Generate with python -c "import secrets; print(secrets.token_urlsafe(18))". Keep it off student links. |
 
-The hosted function forces production cookies and disables demo mode. No PUBLIC_ environment variables are needed. Only add model keys and model IDs for features you want testers to use. Existing AI and Cloudinary settings are listed in backend/.env.example. Do not upload that file as a batch of settings without checking the values. Vercel PDF imports accept up to 4 MiB, one to five pages per request. A smaller page range helps avoid timeouts. The algebra pilot works without AI services.
+The hosted function forces production cookies and disables demo mode. No PUBLIC_ environment variables are needed. For all AI features, set OPENROUTER_API_KEY and OPENROUTER_MODEL=openrouter/free. Remove any stale task-specific model overrides to inherit the default. Other AI provider variables are ignored. Existing AI and Cloudinary settings are listed in backend/.env.example. Do not upload that file as a batch of settings without checking the values. Vercel PDF imports accept up to 4 MiB, one to five pages per request. A smaller page range helps avoid timeouts. The algebra pilot works without AI services.
 
 ## Local checks
 

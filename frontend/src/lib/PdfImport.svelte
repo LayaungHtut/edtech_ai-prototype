@@ -79,7 +79,7 @@
 		text = result.pages.map((p) => '[Page ' + p.number + ']\n' + p.text).join('\n\n');
 		warning = result.warning;
 		scanInfo =
-			'UnoRouter · ' +
+			'OpenRouter · ' +
 			result.model +
 			' · ' +
 			result.pages.length +
@@ -135,15 +135,15 @@
 			</label>
 		</div>
 		<p>
-			Selected page images go to UnoRouter. Analysis and drafting send the transcript to configured
-			AI providers. Use authorized materials without student data. Provider fees may apply.
+			OpenRouter processes selected page images for OCR and the edited transcript for analysis and
+			drafting. Use authorized materials without student data. Provider fees may apply.
 		</p>
 		<button
 			class="primary"
 			disabled={!file || !Number.isInteger(first) || first < 1}
 			onclick={() => perform('Reading pages…', scan)}
 		>
-			{text ? 'Replace transcript with OCR' : 'Read with UnoRouter'}
+			{text ? 'Replace transcript with OCR' : 'Read with OpenRouter'}
 		</button>
 		{#if scanInfo}<p>{scanInfo}</p>{/if}
 		{#if warning}<p role="alert">{warning}</p>{/if}

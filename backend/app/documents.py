@@ -12,7 +12,7 @@ Line = Annotated[
 ]
 
 
-class Proposal(BaseModel):
+class Proposal(BaseModel, extra="forbid"):
     name: Line
     objective: Line
     prerequisites: list[Line] = Field(max_length=6)
@@ -21,7 +21,7 @@ class Proposal(BaseModel):
     lessons: list[Line] = Field(min_length=5, max_length=5)
 
 
-class Analysis(BaseModel):
+class Analysis(BaseModel, extra="forbid"):
     summary: Line
     concepts: list[Proposal] = Field(min_length=1, max_length=4)
 
@@ -96,7 +96,7 @@ def extract(raw, first, count):
     total, images = render(raw, first, count)
     pages = []
     warning = ""
-    model = ""
+    models = []
     for number, image in images:
         content = [
             dict(type="text", text="Transcribe the page."),
@@ -106,11 +106,16 @@ def extract(raw, first, count):
         ]
         try:
             result = generate(content, "ocr")
-            model = result["model"]
+            models.append(result["model"])
             pages.append(dict(number=number, text=result["value"]))
         except HTTPException as exc:
             if not pages:
                 raise
             warning = f"Stopped at page {number}. {exc.detail}"
             break
-    return dict(total=total, pages=pages, model=model, warning=warning)
+    return dict(
+        total=total,
+        pages=pages,
+        model=", ".join(dict.fromkeys(models)),
+        warning=warning,
+    )

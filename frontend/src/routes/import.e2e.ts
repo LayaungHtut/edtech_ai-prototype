@@ -9,7 +9,7 @@ test('teacher reviews OCR and drafts before publication', async ({ page }) => {
 		expect(route.request().postDataJSON().text).toBe('x²');
 		return route.fulfill({
 			json: {
-				provider: 'GROQ',
+				provider: 'OpenRouter',
 				model: 'analysis',
 				value: {
 					summary: 'Exponents',
@@ -30,7 +30,7 @@ test('teacher reviews OCR and drafts before publication', async ({ page }) => {
 	await page.route('**/imports/question', (route) =>
 		route.fulfill({
 			json: {
-				provider: 'OPENROUTER',
+				provider: 'OpenRouter',
 				model: 'writer',
 				value: {
 					prompt: 'What is 5 squared?',
@@ -46,14 +46,12 @@ test('teacher reviews OCR and drafts before publication', async ({ page }) => {
 	await page.getByRole('button', { name: 'Teacher demo' }).click();
 	await page.getByRole('button', { name: 'Class studio' }).click();
 	await page.getByText('Import from PDF').click();
-	await page
-		.locator('input[accept*="pdf"]')
-		.setInputFiles({
-			name: 'sample.pdf',
-			mimeType: 'application/pdf',
-			buffer: Buffer.from('%PDF-')
-		});
-	await page.getByText('Read with UnoRouter').click();
+	await page.locator('input[accept*="pdf"]').setInputFiles({
+		name: 'sample.pdf',
+		mimeType: 'application/pdf',
+		buffer: Buffer.from('%PDF-')
+	});
+	await page.getByText('Read with OpenRouter').click();
 	const text = page.getByPlaceholder('Read pages above', { exact: false });
 	await expect(text).toHaveValue('[Page 1]\nx2');
 	await text.fill('x²');

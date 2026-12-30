@@ -46,7 +46,7 @@ def test_permissions(client):
 
 def test_validation(client, monkeypatch):
     login(client)
-    monkeypatch.delenv("UNOROUTER_OCR_MODEL", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     assert send(client, b"not pdf").status_code == 422
     assert send(client, b"%PDF-broken").status_code == 422
     assert send(client, scan(), "?count=6").status_code == 422
@@ -61,10 +61,8 @@ def test_pipeline(client, monkeypatch):
     login(client)
     calls = []
     for key, val in dict(
-        UNOROUTER_API_KEY="test",
-        UNOROUTER_OCR_MODEL="vision",
-        GROQ_API_KEY="test",
-        GROQ_ANALYZE_MODEL="analyzer",
+        OPENROUTER_OCR_MODEL="vision",
+        OPENROUTER_ANALYZE_MODEL="analyzer",
         OPENROUTER_API_KEY="test",
         OPENROUTER_GENERATE_MODEL="writer",
         ANALYZE_PROVIDERS="GROQ",
@@ -75,17 +73,25 @@ def test_pipeline(client, monkeypatch):
     def mock(url, **kwargs):
         body = kwargs["json"]
         model = body["model"]
+        assert url == "https://openrouter.ai/api/v1/chat/completions"
+        assert kwargs["headers"]["Authorization"] == "Bearer test"
+        if model in ("analyzer", "writer"):
+            assert body["response_format"]["type"] == "json_schema"
+            assert (
+                body["response_format"]["json_schema"]["schema"]["additionalProperties"]
+                is False
+            )
         calls.append(model)
         content = body["messages"][1]["content"]
         if model == "vision":
-            assert "unorouter" in url
+            assert "openrouter" in url
             image = content[1]["image_url"]["url"]
             assert image.startswith("data:image/jpeg;base64,")
             with Image.open(io.BytesIO(base64.b64decode(image.split(",")[1]))) as im:
                 assert im.getpixel((0, 0))[0] == 0
             value = "x² + 3x + 2"
         elif model == "analyzer":
-            assert "groq" in url and isinstance(content, str)
+            assert "openrouter" in url and isinstance(content, str)
             value = json.dumps(
                 dict(
                     summary="Algebra",
@@ -140,8 +146,8 @@ def test_pipeline(client, monkeypatch):
 
 def test_partial(client, monkeypatch):
     login(client)
-    monkeypatch.setenv("UNOROUTER_API_KEY", "test")
-    monkeypatch.setenv("UNOROUTER_OCR_MODEL", "vision")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    monkeypatch.setenv("OPENROUTER_OCR_MODEL", "vision")
     codes = iter([200, 429])
 
     def mock(url, **kw):
@@ -154,3 +160,46 @@ def test_partial(client, monkeypatch):
     monkeypatch.setattr(providers.httpx, "post", mock)
     response = send(client, scan(), "?count=2").json()
     assert len(response["pages"]) == 1 and "429" in response["warning"]
+
+
+@pytest.mark.parametrize("task", ["ocr", "tutor", "derive"])
+def test_free_router(monkeypatch, task):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    monkeypatch.setenv("OPENROUTER_MODEL", "")
+    monkeypatch.setenv(f"OPENROUTER_{task.upper()}_MODEL", " ")
+    monkeypatch.setenv("AI_PROVIDERS", "UNOROUTER,GROQ")
+
+    def post(url, **kwargs):
+        assert url == "https://openrouter.ai/api/v1/chat/completions"
+        assert kwargs["json"]["model"] == "openrouter/free"
+        return httpx.Response(
+            200,
+            json={
+                "model": "selected-model",
+                "choices": [{"message": {"content": "ok"}}],
+            },
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(providers.httpx, "post", post)
+    assert providers.generate("sample", task) == dict(
+        provider="OpenRouter", model="selected-model", value="ok"
+    )
+
+
+def test_ocr_404_guidance(client, monkeypatch):
+    login(client)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+
+    def post(url, **kwargs):
+        return httpx.Response(
+            404,
+            json={"error": {"message": "private upstream data"}},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(providers.httpx, "post", post)
+    response = send(client, scan())
+    assert response.status_code == 503
+    assert "OPENROUTER_OCR_MODEL" in response.json()["detail"]
+    assert "private upstream data" not in response.text

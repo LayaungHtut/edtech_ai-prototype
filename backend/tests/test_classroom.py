@@ -45,24 +45,22 @@ def test_new_class(client):
     )
 
 
-def test_provider_fallback(monkeypatch):
-    from app import providers
+def test_no_other_provider_on_error(monkeypatch):
     import httpx
+    import pytest
+    from app import providers
+    from fastapi import HTTPException
 
     monkeypatch.setenv("TUTOR_PROVIDERS", "GROQ,UNOROUTER")
-    for name in ["GROQ", "UNOROUTER"]:
-        monkeypatch.setenv(name + "_API_KEY", "test")
-        monkeypatch.setenv(name + "_MODEL", "test")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
     calls = []
 
     def post(url, **kwargs):
         calls.append(url)
-        return httpx.Response(
-            429 if len(calls) == 1 else 200,
-            json={"choices": [{"message": {"content": "What is the product?"}}]},
-            request=httpx.Request("POST", url),
-        )
+        return httpx.Response(429, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx, "post", post)
-    assert providers.generate("explanation", "tutor")["provider"] == "UNOROUTER"
-    assert len(calls) == 2
+    with pytest.raises(HTTPException) as exc:
+        providers.generate("explanation", "tutor")
+    assert "429" in exc.value.detail
+    assert calls == ["https://openrouter.ai/api/v1/chat/completions"]
