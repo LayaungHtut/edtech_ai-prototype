@@ -4,7 +4,7 @@ Deploy the repository as one Vercel Services project. The frontend service serve
 
 ## Prepare the project
 
-1. Use the existing Neon branch at Alembic revision 002 or a separate empty pilot branch. For an empty branch, configure backend/.env and run python -m alembic upgrade head from backend first. Do not seed hosted accounts. No new migration is needed for an existing 002 branch.
+1. Before deploying, configure backend/.env for your Neon branch and run python -m alembic upgrade head from backend. Revision 003 adds user profiles and preserves existing accounts. Verify with python -m alembic current. Do not seed hosted accounts.
 2. From a private Git repository containing this project, choose Add New Project in Vercel. Import the repository. Set Root Directory to the folder containing vercel.json, Application Preset to Services and Node.js to 24.x. Keep the service-specific install, build and output settings from vercel.json. Do not override them at the project root. Keep backend and frontend together.
 3. Alternatively, from the project root in CMD, run npx vercel@latest link, configure the variables below in the linked project, then run npx vercel@latest --prod. Use the root folder for the project. Do not upload your .env files. The source ZIP can also be extracted to a clean directory before linking.
 4. Set the following server variables in Vercel Project Settings → Environment Variables for Production. Redeploy after changes. Keep separate credentials and database branches for any preview deployments.

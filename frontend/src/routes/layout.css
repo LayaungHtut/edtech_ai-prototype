@@ -462,6 +462,9 @@ nav {
 		height: 30px;
 	}
 	footer {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 		font-size: 0;
 		border: 0;
 		padding: 0;

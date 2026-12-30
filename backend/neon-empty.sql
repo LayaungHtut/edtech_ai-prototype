@@ -1,4 +1,4 @@
--- Empty database only. Alembic revisions 001 and 002.
+-- Empty database only. Alembic revisions 001 through 003.
 BEGIN;
 
 CREATE TABLE alembic_version (
@@ -156,6 +156,17 @@ CREATE TABLE media_assets (
 CREATE INDEX ix_media_assets_topic ON media_assets (topic);
 
 UPDATE alembic_version SET version_num='002' WHERE version_num='001';
+
+CREATE TABLE user_profiles (
+    user_id INTEGER NOT NULL,
+    display_name VARCHAR(60) DEFAULT '' NOT NULL,
+    avatar VARCHAR(16) DEFAULT 'indigo' NOT NULL,
+    session_version INTEGER DEFAULT '0' NOT NULL,
+    PRIMARY KEY (user_id),
+    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+UPDATE alembic_version SET version_num='003' WHERE version_num='002';
 
 COMMIT;
 

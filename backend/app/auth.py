@@ -1,7 +1,7 @@
 import os, secrets, hashlib, time, jwt
 from fastapi import HTTPException, Request
 from sqlalchemy import select
-from .db import users, local
+from .db import users, profiles, local
 
 secret = os.getenv("JWT_SECRET") or (secrets.token_hex(32) if local else "")
 if len(secret) < 32:
@@ -24,9 +24,17 @@ def digest(value, salt=None):
     )
 
 
-def issue(response, uid):
+def user_query():
+    return select(
+        users, profiles.c.display_name, profiles.c.avatar, profiles.c.session_version
+    ).outerjoin(profiles)
+
+
+def issue(response, uid, version=0):
     token = jwt.encode(
-        dict(sub=str(uid), exp=int(time.time()) + 28800), secret, algorithm="HS256"
+        dict(sub=str(uid), ver=version, exp=int(time.time()) + 28800),
+        secret,
+        algorithm="HS256",
     )
     response.set_cookie(
         "branch",
@@ -40,13 +48,16 @@ def issue(response, uid):
 
 def identity(db, request: Request):
     try:
-        uid = int(
-            jwt.decode(request.cookies.get("branch", ""), secret, algorithms=["HS256"])[
-                "sub"
-            ]
+        claims = jwt.decode(
+            request.cookies.get("branch", ""), secret, algorithms=["HS256"]
         )
-    except (jwt.InvalidTokenError, ValueError, KeyError):
+        uid = int(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
         raise HTTPException(401, "Sign in to continue")
-    user = db.execute(select(users).where(users.c.id == uid)).first()
-    require(user, "Session expired", 401)
+    user = db.execute(user_query().where(users.c.id == uid)).first()
+    require(
+        user and claims.get("ver", 0) == (user.session_version or 0),
+        "Session expired",
+        401,
+    )
     return user
