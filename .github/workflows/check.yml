@@ -1,0 +1,17 @@
+name: Classroom pilot
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: pip install -r backend/requirements.txt
+      - run: cd backend && python -m pytest -q
+      - run: cd frontend && npm ci && npm run check && npm run build
+      - run: cd frontend && npx playwright install --with-deps chromium && npx playwright test

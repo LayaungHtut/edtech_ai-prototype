@@ -1,0 +1,27 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: localdev
+    volumes:
+      - classroom:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres"]
+      interval: 3s
+      retries: 15
+  api:
+    build: backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:localdev@db/postgres
+      APP_ENV: local
+  frontend:
+    build: frontend
+    depends_on: [api]
+    environment:
+      API_TARGET: http://api:8000
+    ports: ["127.0.0.1:5173:5173"]
+volumes:
+  classroom:

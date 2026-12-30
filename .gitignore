@@ -1,0 +1,12 @@
+.env
+.venv/
+*.db*
+__pycache__/
+.pytest_cache/
+*.log
+test-results/
+
+.vercel/
+.env.*
+!.env.example
+*.zip

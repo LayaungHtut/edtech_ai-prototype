@@ -1,0 +1,22 @@
+import { test, expect } from '@playwright/test';
+test('teacher invites a new learner to a clean algebra classroom', async ({ page, browser }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Teacher demo' }).click();
+	await page.getByRole('button', { name: 'Classrooms' }).click();
+	await page.getByRole('button', { name: 'Create algebra lab' }).click();
+	const link = await page.getByLabel('Student invitation link').inputValue();
+	expect(link).toContain('#join=');
+	const friend = await browser.newPage({ viewport: { width: 375, height: 800 } });
+	await friend.goto(link);
+	await friend.getByLabel('Email address').fill('pilot' + Date.now() + '@school.test');
+	await friend.getByLabel('Password').fill('unique-pass');
+	await friend.getByRole('button', { name: 'Create account' }).click();
+	await friend.getByRole('button', { name: 'Start evaluation' }).click();
+	await friend.getByRole('button', { name: '(x+2)(x+6)' }).click();
+	await friend.getByRole('button', { name: 'Submit answer' }).click();
+	await friend.getByRole('button', { name: 'Guided practice' }).click();
+	await expect(friend.getByRole('heading', { name: 'Factor x² + 9x + 20.' })).toBeVisible();
+	await page.getByRole('button', { name: 'Refresh progress' }).click();
+	await expect(page.getByText('Which factorization solves', { exact: false })).toBeVisible();
+	await friend.close();
+});

@@ -1,0 +1,4 @@
+# Relationships
+User 1–N Membership N–1 Classroom. Classroom 1–N Curriculum 1–N Concept. Concept has an optional parent and directed prerequisite edges. Classroom defaults merge with membership overrides. Concept 1–N Question with version-stable options and distractor evidence. Each question has a family for exposure control.
+Membership 1–N Attempt N–1 Question. Attempt 1–N Hint. Finished attempts form immutable evidence for concept state, review dates and teacher analytics. Derive summaries on read during the pilot.
+Later normalize chapters, objectives, materials, options and misconception tags, group questions into assignments, snapshot mastery history and schedule projections, and add school, audit, media, import and AI job records. Index by class, member, concept and due date as these projections grow.
