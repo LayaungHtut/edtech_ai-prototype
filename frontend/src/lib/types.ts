@@ -29,6 +29,7 @@ export type Progress = {
 };
 export type Rules = { seconds: number; days: number; passes: number; max_hint: number };
 export type Person = {
+	display_name: string | null;
 	id: number;
 	email: string;
 	rules: Partial<Rules>;
@@ -38,11 +39,14 @@ export type Person = {
 };
 export type Named = { id: number; name: string };
 export type Workspace = {
+	display_name: string;
+	avatar: string;
 	pdf_limit: number;
-	next?: { topic: number; mode: string; message: string };
+	local?: boolean;
+	next?: { topic: number; mode: string; message: string } | null;
 	email: string;
 	role: string;
-	rooms: (Named & { code: string })[];
+	rooms: (Named & { code?: string })[];
 	room: number;
 	rules: Rules;
 	people: Person[];

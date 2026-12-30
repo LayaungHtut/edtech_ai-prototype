@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Invite from '#lib/Invite.svelte';
+	import Profile from '#lib/Profile.svelte';
 	import Login from '#lib/Login.svelte';
 	import Author from '#lib/Author.svelte';
 	import Brand from '#lib/Brand.svelte';
-	import { api, modes, type Workspace, type Quiz, type Result, type Topic } from '../lib/types';
+	import { api, modes, type Workspace, type Quiz, type Result, type Topic } from '#lib/types';
 	let inviteOnly = $state(false),
 		joinCode = $state('');
 	let demoEnabled = $state(false);
@@ -39,6 +40,7 @@
 			.sort((a, b) => progress[a.id].due - progress[b.id].due)
 	);
 	let history = $derived(person?.history ?? []);
+	let openAttempt = $derived(history.find((a) => !a.finished));
 	let nav = $derived(
 		teacher
 			? ['Overview', 'Concept map', 'Class mistakes', 'Reviews', 'Class studio', 'Classrooms']
@@ -227,7 +229,19 @@
 					</button>{/each}
 			</nav>
 			<footer>
-				{data.email}<button
+				<Profile
+					{data}
+					sample={demoEnabled &&
+						['student@branch.test', 'teacher@branch.test'].includes(data.email)}
+					disabled={!!quiz}
+					onSaved={(name, avatar) => {
+						if (data) {
+							data.display_name = name;
+							data.avatar = avatar;
+						}
+					}}
+				/>
+				<button
 					class="link"
 					onclick={() =>
 						run(async () => {
@@ -252,7 +266,11 @@
 						onchange={(e) => (member = Number(e.currentTarget.value))}
 					>
 						{#each data.people as p (p.id)}<option value={p.id}>
-								{p.email}{Object.keys(p.rules).length ? ' · Custom' : ''}
+								{p.display_name ? p.display_name + ' (' + p.email + ')' : p.email}{Object.keys(
+									p.rules
+								).length
+									? ' · Custom'
+									: ''}
 							</option>{/each}
 					</select>{/if}
 			</header>
@@ -392,9 +410,9 @@
 						</button>{/each}
 				</section>
 			{:else}
-				{#if !teacher && history.some((a) => !a.finished)}<button
+				{#if !teacher && openAttempt}<button
 						class="primary"
-						onclick={() => start('Evaluation')}
+						onclick={() => start(openAttempt.mode, get(openAttempt.topic))}
 					>
 						Resume open question →
 					</button>{/if}
@@ -426,11 +444,13 @@
 									{actionLabels[data.next?.mode ?? 'Evaluation']} →
 								</button>
 							</div>
-							<div class="formula">
-								x² + bx + c<br /><span>↙ &nbsp; ↘</span><br />(x + p)(x + q)
-							</div>
+							{#if data.rooms.find((r) => r.id === data?.room)?.name.startsWith('Algebra')}
+								<div class="formula">
+									x² + bx + c<br /><span>↙ &nbsp; ↘</span><br />(x + p)(x + q)
+								</div>
+							{/if}
 						</section>
-					{:else if !teacher && topics.length && !history.some((a) => !a.finished)}
+					{:else if !teacher && topics.length && !openAttempt}
 						<section class="card">
 							<h2>{due.length ? 'Progress saved' : 'Explore your lessons'}</h2>
 							<p>
@@ -520,7 +540,11 @@
 									</button>{/if}{/each}
 						</section>{/if}
 					<section class="card">
-						<h2>{person?.email ?? 'Individual'} · active mistakes</h2>
+						<h2>
+							{person?.display_name
+								? person.display_name + ' (' + person.email + ')'
+								: (person?.email ?? 'Individual')} · active mistakes
+						</h2>
 						{#each mistakes as n (n.id)}
 							<div class="entry">
 								<strong>{n.name} · {progress[n.id].errors} errors</strong>
@@ -639,8 +663,8 @@
 											{topic.available?.Practice ? 'Guided practice →' : 'No fresh guided practice'}
 										</button>
 									{:else}<p>
-											Two or more fresh passes and a delayed check are required. Only a small clue
-											is available.
+											{person?.effective.passes ?? data.rules.passes} or more fresh passes and a
+											delayed check are required. Only a small clue is available.
 										</p>
 										<button
 											class="primary"

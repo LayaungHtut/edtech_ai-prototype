@@ -39,8 +39,10 @@
 			await api(data.room + '/' + path, body);
 			await refresh();
 			message = 'Saved.';
+			return true;
 		} catch (e) {
 			message = (e as Error).message;
+			return false;
 		}
 	}
 	async function draft() {
@@ -110,9 +112,9 @@
 		<summary>Concepts and prerequisites</summary>
 		{#if topic}<button onclick={() => edit(topic)}>Edit {topic.name}</button>{/if}
 		<form
-			onsubmit={(e) => {
+			onsubmit={async (e) => {
 				e.preventDefault();
-				save('concept?key=' + editing, {
+				const ok = await save('concept?key=' + editing, {
 					name,
 					course,
 					parent,
@@ -120,7 +122,7 @@
 					active,
 					difficulty: editing ? topic?.difficulty : 2
 				});
-				editing = 0;
+				if (ok) editing = 0;
 			}}
 		>
 			<label>
@@ -210,7 +212,7 @@
 						<option value={null}>Whole class</option>{#each data.people as p (p.id)}<option
 								value={p.id}
 							>
-								{p.email}
+								{p.display_name ? p.display_name + ' (' + p.email + ')' : p.email}
 							</option>{/each}
 					</select>
 				</label>

@@ -4,9 +4,15 @@
 
 Follow [VERCEL.md](VERCEL.md) from the repository root. Create an algebra lab in Classrooms and copy the student invitation from Overview. The hosted pilot requires PILOT_CODE for teacher registration.
 
+## Profile settings
+
+Students and teachers can open Profile beside Sign out or tap their initials there after saving a name. Change the display name and avatar color under Profile. Changing your password signs out other sessions. Shared demo passwords are fixed.
+
+Before deploying this version to an existing database, run `python -m alembic upgrade head` from `backend` to apply revision 003.
+
 ## Start with Neon PostgreSQL
 
-Use Python 3.12+ and Node 26. Install dependencies with `python -m pip install -r backend/requirements.txt` and `npm ci --prefix frontend`. Copy backend/.env.example to backend/.env and set DATABASE_URL to the full connection string for a dedicated Neon development branch including sslmode=require. An existing shell DATABASE_URL takes precedence. Keep the URL on the backend.
+Use Python 3.12+ and Node 24+ (Node 26 recommended locally). Install dependencies with `python -m pip install -r backend/requirements.txt` and `npm ci --prefix frontend`. Copy backend/.env.example to backend/.env and set DATABASE_URL to the full connection string for a dedicated Neon development branch including sslmode=require. An existing shell DATABASE_URL takes precedence. Keep the URL on the backend.
 
 Run npm run dev from the repository root. It applies Alembic migrations to the configured database and starts FastAPI and Vite. Open http://localhost:5173 and register a teacher. Hosted databases start without sample accounts.
 
@@ -15,7 +21,7 @@ Run npm run dev from the repository root. It applies Alembic migrations to the c
 Run npm run dev:demo from the repository root to use backend/branch.db and seed local accounts. This isolated SQLite database does not sync to Neon. For manual demo commands set BRANCH_SQLITE_DEMO=1, APP_ENV=local and DATABASE_URL=sqlite:///branch.db in a disposable shell before migrating and seeding.
 
 ## Demonstration
-Local-only accounts student@branch.test and teacher@branch.test share password `branch-demo`. The seed is idempotent. For a fresh journey set DATABASE_URL to a different local SQLite filename and migrate and seed it. Sample data includes two completed evaluations.
+Local-only accounts student@branch.test and teacher@branch.test share password `branch-demo`. The seed is idempotent. For a fresh journey with `npm run dev:demo`, set `BRANCH_DEMO_FILE` to a different SQLite filename (or set `DATABASE_URL` when migrating and seeding manually). Sample data includes two completed evaluations.
 
 1. Choose Student demo. Start the evaluation and select (x+2)(x+6). Submit and review Factorization.
 2. Inspect the area model. Choose Guided practice and request a clue. Answer (x+4)(x+5).
@@ -47,4 +53,3 @@ Run python -m pytest -q from backend. In frontend run npm run check, npm run bui
 
 ## Scope
 See docs for design and release gates. The pilot uses single-question timed MCQs, rule-based distractor suggestions, server-side grading and a shared role-aware workspace. The map uses an indented concept list and prerequisite links. Retention uses a schedule and progress bars. Class counts group by topic. The provider adapter supports text requests and structured question drafts. Bulk document processing, general assignment workflows, full administration, production operational controls and advanced graph and chart controls remain future work.
-"# edtech_ai-prototype" 

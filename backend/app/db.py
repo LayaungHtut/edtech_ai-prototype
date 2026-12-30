@@ -21,7 +21,7 @@ local = os.getenv("APP_ENV", "local") == "local"
 def database_url(value, allow_demo=False):
     if not value:
         raise RuntimeError(
-            "Set DATABASE_URL in backend/.env to your Neon PostgreSQL URL or run start-local.ps1 -Demo."
+            "Set DATABASE_URL in backend/.env to your Neon PostgreSQL URL or run npm run dev:demo."
         )
     parsed = make_url(value)
     if allow_demo and parsed.get_backend_name() == "sqlite":
@@ -64,6 +64,14 @@ users = table(
     C("email", S, unique=True, nullable=False),
     field("password"),
     field("role"),
+)
+profiles = Table(
+    "user_profiles",
+    meta,
+    C("user_id", I, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    C("display_name", S(60), nullable=False, server_default=""),
+    C("avatar", S(16), nullable=False, server_default="indigo"),
+    C("session_version", I, nullable=False, server_default="0"),
 )
 rooms = table(
     "classrooms",

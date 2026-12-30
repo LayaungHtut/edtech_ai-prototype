@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from .db import *
-from .auth import require, digest, issue, identity
+from .auth import require, digest, issue, identity, user_query
 from .recommendations import recommend
 from .learning import defaults, progress, cycle
 
@@ -76,6 +76,7 @@ class Login(BaseModel):
 def login(data: Login, response: Response, db=Depends(connection)):
     email = data.email.lower()
     require("@" in email and len(email) < 255, "Enter a valid email", 422)
+    version = 0
     if data.role:
         code = data.invite.strip()
         pilot = os.getenv("PILOT_CODE")
@@ -99,7 +100,7 @@ def login(data: Login, response: Response, db=Depends(connection)):
         if room:
             add(db, members, room=room, student=uid, rules={})
     else:
-        u = db.execute(select(users).where(users.c.email == email)).first()
+        u = db.execute(user_query().where(users.c.email == email)).first()
         require(
             u
             and secrets.compare_digest(
@@ -109,7 +110,65 @@ def login(data: Login, response: Response, db=Depends(connection)):
             401,
         )
         uid = u.id
-    issue(response, uid)
+        version = u.session_version or 0
+    issue(response, uid, version)
+    return True
+
+
+class ProfileChange(BaseModel, extra="forbid"):
+    display_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=60)
+    ]
+    avatar: Literal["indigo", "teal", "violet", "rose", "slate"]
+
+
+class PasswordChange(BaseModel, extra="forbid"):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+def update_profile(db, u, **values):
+    # Serialize first-time profile creation, including accounts created before 003.
+    db.execute(select(users.c.id).where(users.c.id == u.id).with_for_update()).one()
+    existing = db.scalar(
+        select(profiles.c.session_version).where(profiles.c.user_id == u.id)
+    )
+    require((existing or 0) == (u.session_version or 0), "Session expired", 401)
+    if existing is None:
+        db.execute(profiles.insert().values(user_id=u.id, **values))
+    else:
+        db.execute(update(profiles).where(profiles.c.user_id == u.id).values(**values))
+
+
+@app.post("/api/profile")
+def save_profile(data: ProfileChange, u=Depends(account), db=Depends(connection)):
+    update_profile(db, u, **data.model_dump())
+    return data
+
+
+@app.post("/api/profile/password")
+def change_password(
+    data: PasswordChange, response: Response, u=Depends(account), db=Depends(connection)
+):
+    require(
+        not (demo and u.email in ("student@branch.test", "teacher@branch.test")),
+        "Sample account passwords cannot be changed.",
+    )
+    require(
+        secrets.compare_digest(
+            u.password, digest(data.current_password, u.password.split(":")[0])
+        ),
+        "Current password is incorrect.",
+        403,
+    )
+    require(
+        data.new_password != data.current_password, "Choose a different password.", 422
+    )
+    version = (u.session_version or 0) + 1
+    hashed = digest(data.new_password)
+    update_profile(db, u, session_version=version)
+    db.execute(update(users).where(users.c.id == u.id).values(password=hashed))
+    issue(response, u.id, version)
     return True
 
 
@@ -211,13 +270,26 @@ def report(db, member, topics, rules):
 @app.get("/api/state")
 def state(room: int = 0, u=Depends(account), db=Depends(connection)):
     classes = rows(db, classrooms(u))
-    out = dict(email=u.email, role=u.role, rooms=classes, local=local)
+    out = dict(
+        email=u.email,
+        role=u.role,
+        rooms=classes,
+        local=local,
+        display_name=u.display_name or "",
+        avatar=u.avatar or "indigo",
+    )
     if not classes:
         return out
     r = room or classes[0]["id"]
     current = access(db, u, r)
     topics = rows(db, concepts(r).order_by(nodes.c.id))
-    people = select(members, users.c.email).join(users).where(members.c.room == r)
+    people = (
+        select(members, users.c.email, profiles.c.display_name)
+        .select_from(members)
+        .join(users)
+        .outerjoin(profiles, profiles.c.user_id == users.c.id)
+        .where(members.c.room == r)
+    )
     if u.role == "student":
         people = people.where(members.c.student == u.id)
     ids = [n["id"] for n in topics]
@@ -391,17 +463,17 @@ class Start(BaseModel):
 @app.post("/api/{r}/start")
 def start(r: int, data: Start, u=Depends(account), db=Depends(connection)):
     m, rules = learner(db, u, r)
-    require(
-        db.execute(
-            concepts(r).where(nodes.c.id == data.topic, nodes.c.active == 1)
-        ).first()
-    )
     past = history(db, m)
     pending = next((a for a in past if not a["finished"]), None)
     if pending:
         q = db.execute(select(items).where(items.c.id == pending["item"])).one()
         aid, end = pending["id"], pending["deadline"]
     else:
+        require(
+            db.execute(
+                concepts(r).where(nodes.c.id == data.topic, nodes.c.active == 1)
+            ).first()
+        )
         seen = {a["family"].strip().casefold() for a in past}
         prompts = {a["prompt"].strip().casefold() for a in past}
         pool = db.execute(
